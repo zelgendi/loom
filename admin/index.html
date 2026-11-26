@@ -422,7 +422,7 @@ function editView(){
   var suffix=l.contratto==='affitto'?'€ al mese':l.contratto==='breve'?'€ a notte':'€';
   var photos=E.photos.map(function(p,i){return '<div class="pho" draggable="true" data-pi="'+i+'"><img src="'+esc(p.dataUrl||src(p.path))+'" alt="">'+(i===0?'<span class="b cov">Copertina</span>':'')+
     '<div class="acts"><div><button type="button" data-act="pleft" data-i="'+i+'" aria-label="Sposta prima"'+(i===0?' disabled style="opacity:.4"':'')+'>'+ic('left')+'</button><button type="button" data-act="pright" data-i="'+i+'" aria-label="Sposta dopo"'+(i===E.photos.length-1?' disabled style="opacity:.4"':'')+'>'+ic('right')+'</button>'+(i>0?'<button type="button" data-act="pcover" data-i="'+i+'" aria-label="Usa come copertina" title="Usa come copertina">'+ic('star')+'</button>':'')+'</div><button type="button" class="del" data-act="pdel" data-i="'+i+'" aria-label="Elimina foto">'+ic('trash')+'</button></div></div>'}).join('');
-  var floors=[['','Non indicato'],['0','Piano terra']];for(var f=1;f<=20;f++)floors.push([String(f),f+'° piano']);
+  var floors=[['','Non indicato'],['seminterrato','Piano seminterrato'],['0','Piano terra'],['rialzato','Piano rialzato']];for(var f=1;f<=20;f++)floors.push([String(f),f+'° piano']);
   var statOpts=[['disponibile','Disponibile'],['trattativa','In trattativa'],l.contratto==='vendita'?['venduto','Venduto']:['affittato','Affittato']];
   var body=
   sec(1,'Foto','Trascina le foto per cambiare l\'ordine. La prima è la copertina.',
@@ -454,7 +454,7 @@ function editView(){
 function preview(){
   var E=S.edit,l=E.l,p=E.photos[0],off=l.stato==='venduto'||l.stato==='affittato',sp=[];
   if(l.superficie)sp.push(l.superficie+' m²');if(l.locali)sp.push(l.locali+(l.locali==1?' locale':' locali'));if(l.bagni)sp.push(l.bagni+(l.bagni==1?' bagno':' bagni'));
-  if(l.piano!==null&&l.piano!==undefined&&l.piano!=='')sp.push(+l.piano===0?'Piano terra':l.piano+'° piano');if(l.classe)sp.push(l.classe==='nd'?'Classe in attesa':'Classe '+l.classe);
+  if(l.piano!==null&&l.piano!==undefined&&l.piano!=='')sp.push(floorLabel(l.piano));if(l.classe)sp.push(l.classe==='nd'?'Classe in attesa':'Classe '+l.classe);
   var tmp=clone(l);if(E.onreq)tmp.prezzo=null;
   return (l.pubblicato===false?'<p class="hidden-note" style="margin-bottom:12px">Nascosto: non compare sul sito.</p>':'')+
   '<div class="im">'+(p?'<img src="'+esc(p.dataUrl||src(p.path))+'" alt="">':'<span class="empty">'+logoFull()+'</span>')+'<span class="tag'+(off?' off':'')+'">'+esc(ST[l.stato]||ST.disponibile)+'</span></div>'+
@@ -497,6 +497,9 @@ function pdfToJpeg(file){return import(LIBS.pdf).then(function(lib){
   var cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
   return page.render({canvasContext:cx,viewport:vp}).promise.then(function(){return cv.toDataURL('image/jpeg',0.82)});
 })}
+/* Piano: numero (0 = terra) oppure 'seminterrato' / 'rialzato' */
+function parseFloor(v){if(v===''||v===null||v===undefined)return null;if(v==='seminterrato'||v==='rialzato')return v;var n=parseInt(v,10);return isNaN(n)?null:n}
+function floorLabel(v){return v==='seminterrato'?'Piano seminterrato':v==='rialzato'?'Piano rialzato':+v===0?'Piano terra':v+'° piano'}
 function processFile(file){
   var p=isPdf(file)?pdfToJpeg(file):blobToJpeg(file).catch(function(err){if(isHeic(file))return heicToJpeg(file);if(isTiff(file))return tiffToJpeg(file);throw err});
   return p.catch(function(){throw file.name});
@@ -517,7 +520,7 @@ function collect(){
   var lines=function(t){return String(t||'').split('\n').map(function(x){return x.trim()}).filter(Boolean)};
   l.punti_forza=lines(l.pf_txt);l.punti_forza_en=lines(l.pf_en_txt);delete l.pf_txt;delete l.pf_en_txt;
   ['superficie','locali','bagni'].forEach(function(k){l[k]=num(l[k])});
-  l.piano=(l.piano===''||l.piano===null||l.piano===undefined)?null:parseInt(l.piano,10);
+  l.piano=parseFloor(l.piano);
   l.prezzo=E.onreq?null:num(l.prezzo);
   if(l.contratto==='vendita'&&l.stato==='affittato')l.stato='venduto';
   if(l.contratto!=='vendita'&&l.stato==='venduto')l.stato='affittato';
@@ -598,7 +601,7 @@ document.addEventListener('change',function(e){
   var t=e.target;
   if(t.id==='fp'){addFiles(t.files,false);t.value=''}
   else if(t.id==='fplan'){addFiles(t.files,true);t.value=''}
-  else if(t.getAttribute('data-k')==='piano'){S.edit.l.piano=t.value===''?null:parseInt(t.value,10);upd()}
+  else if(t.getAttribute('data-k')==='piano'){S.edit.l.piano=parseFloor(t.value);upd()}
 });
 /* trascinamento: file nella zona foto, foto e righe da riordinare */
 var dragFrom=null,dragKind=null;

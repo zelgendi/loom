@@ -454,7 +454,7 @@ body.nav-open .hdr{background:var(--bar);color:var(--ink);transform:none}
         contract:{vendita:'In vendita',affitto:'In affitto',breve:'Affitto breve'},
         month:'al mese',night:'a notte',onreq:'Prezzo su richiesta',
         room:'locale',rooms:'locali',bath:'bagno',baths:'bagni',
-        floor:function(n){return n===0?'Piano terra':n+'° piano'},
+        floor:function(n){return n==='seminterrato'?'Piano seminterrato':n==='rialzato'?'Piano rialzato':n===0?'Piano terra':n+'° piano'},
         cls:function(c){return c==='nd'?'In attesa':c},
         count:function(n){return n===1?'1 immobile':n+' immobili'},
         empty:'Al momento non ci sono immobili in questa categoria.',emptyCta:'Scrivici cosa cerchi',
@@ -466,7 +466,7 @@ body.nav-open .hdr{background:var(--bar);color:var(--ink);transform:none}
         contract:{vendita:'For sale',affitto:'For rent',breve:'Short let'},
         month:'per month',night:'per night',onreq:'Price on request',
         room:'room',rooms:'rooms',bath:'bathroom',baths:'bathrooms',
-        floor:function(n){if(n===0)return 'Ground floor';var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])+' floor'},
+        floor:function(n){if(n==='seminterrato')return 'Lower ground floor';if(n==='rialzato')return 'Raised ground floor';if(n===0)return 'Ground floor';var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])+' floor'},
         cls:function(c){return c==='nd'?'Pending':c},
         count:function(n){return n===1?'1 property':n+' properties'},
         empty:'There are no properties in this category right now.',emptyCta:'Tell us what you are looking for',
@@ -703,7 +703,7 @@ body.nav-open .hdr{background:var(--bar);color:var(--ink);transform:none}
     qs('[data-plan]').innerHTML=plan.length?'<p class="label">'+esc(t.plan)+'</p><button type="button" data-open="0" data-plan aria-label="'+esc(t.plan)+'"><img src="'+esc(plan[0])+'" alt="'+esc(t.plan)+'" loading="lazy"></button>':'';
     var R=[[f.status,t.status[l.stato]||t.status.disponibile],[f.contract,t.contract[l.contratto]||''],[f.area,l.zona],[f.price,price(l)]];
     if(l.superficie)R.push([f.size,l.superficie+' m²']);if(l.locali)R.push([f.rooms,l.locali]);if(l.bagni)R.push([f.baths,l.bagni]);
-    if(l.piano!==undefined&&l.piano!==null&&l.piano!=='')R.push([f.floor,t.floor(+l.piano)]);
+    if(l.piano!==undefined&&l.piano!==null&&l.piano!=='')R.push([f.floor,t.floor(isNaN(+l.piano)?l.piano:+l.piano)]);
     if(l.classe)R.push([f.cls,t.cls(l.classe)]);R.push([f.code,l.codice]);
     var map='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l.zona+', Milano');
     qs('[data-facts]').innerHTML='<div class="tbl"><span class="h">'+esc(t.facts)+'</span><dl class="rows">'+R.map(function(r){return '<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>'}).join('')+'</dl></div>'+
